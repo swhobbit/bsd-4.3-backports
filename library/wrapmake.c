@@ -1,5 +1,5 @@
 /*------------------------------------------------------------------- */
-/*                           WRAPMAKE C                               */ 
+/*                           WRAPMAKE C                               */
 /*                                                                    */
 /*          Generate ANSI STD __DATE_ and __TIME__ constants          */
 /*          as an include file for a pre-ANSI C (Jurassic)            */
@@ -22,21 +22,18 @@
 
 extern int errno;
 
-int main(argc, argv) 
+int main(argc, argv)
 	int argc;
 	char **argv;
 {
+	char *make_binary = "/bin/make";
 
 	char *program_name;
-	int arg_used = 0;
-	char *filename = argv[arg_used++];
+	int arg_used;
+	char *environment_filename;
 	
 	FILE *stream;
 
-	char * day;
-	char * mmm;
-	char * hhmmss;
-	char * year;
 	char * blank = " ";
 	char * line;
 	char * ptr;
@@ -46,8 +43,8 @@ int main(argc, argv)
 	char *child_argv[50];
 	int  child_argc = 0;
 
-	long clock = time(0); 
-	char * now = ctime(&clock); 
+	long clock = time(0);
+	struct tm *tm_now = localtime(&clock);
 
 	/*
 		Report only program base name in messages, leaving
@@ -55,66 +52,73 @@ int main(argc, argv)
 	 */
 	program_name = strrchr(argv[0] , '/');
 	program_name = (NULL == program_name) ? strdup(argv[0]) : strdup(program_name +1);
+	
+	/* Derive default file of standard parameters from our invocation name. */
+	sprintf(buffer, "%s.txt", argv[0]);
+	environment_filename = strdup(buffer);
 
-	if (argc > 1) {
-		filename = argv[1];
-	}
-	else { 
-		errno = E2BIG;
-		fprintf(stderr, "%s: Missing required file name argument\n", program_name);
-		exit(errno);
-	}
+	/* Say hello */
+   strftime(buffer, sizeof buffer, "%c", tm_now);
+  	printf("%s: Current time and date (%s)\n", program_name, buffer);
+
+	/*
+		If this build directory doesn't want us, invoke "make" like we don't exist
+	 */
 
 	if (stat("NO_WRAPMAKE", buffer) == 0)
 	{
 		/* Just invoke the original make unaltered */
 		printf("%s Invoking orginal makewfile unaltered.\n", program_name);
-		execv("/bin/make", &argv[2]);
-		perror("/bin/make");
+		execv(make_binary, &argv[0]);
+		perror(make_binary);
 	}
 
-	now [strlen(now) -1] = '\0';
-	printf("%s: Current time and date (%s)\n", program_name, now);
+	/* Add program to invoke as first arg (argv[0]) */
+   child_argv[child_argc++] = strdup(make_binary);
 
-	/* Wed Oct 28 18:34:26 2026 */
-	strtok(now, blank);					/* day name, ignored	*/
-	mmm		= strtok(NULL, blank);		/* 3 letter month		*/
-	day		= strtok(NULL, blank);		/* day of month 		*/ 
-	hhmmss	= strtok(NULL, blank);		/* 24 hour time			*/
-	year	= strtok(NULL, blank);		/* 4 digit year			*/
+#ifdef DEBUG
+	printf("INT  >>>\t%d\t%s\n", child_argc - 1, child_argv[child_argc - 1]);
+#endif
 
-	child_argv[child_argc++] = "/bin/make";
+	/* Add program name parameter for any nested make.  */
+   sprintf(buffer, "MAKE=%s", argv[0]);
+   child_argv[child_argc++] = strdup(buffer);
 
-    sprintf(buffer, "MAKE=%s %s", argv[0], filename);
-    child_argv[child_argc++] = strdup(buffer);
+#ifdef DEBUG
+	printf("INT  >>>\t%d\t%s\n", child_argc - 1, child_argv[child_argc - 1]);
+#endif
 
-	sprintf(buffer, "__DATE__=%s %s %s", mmm, day, year);
+	/* Add DATE and TIME parameters */
+
+	strftime(buffer, sizeof buffer, "__DATE__=%b %d %Y", tm_now);
 	child_argv[child_argc++] = strdup(buffer);
 
 #ifdef DEBUG
 	printf("INT  >>>\t%d\t%s\n", child_argc - 1, child_argv[child_argc - 1]);
 #endif
 
-	sprintf(buffer, "__TIME__=%s", hhmmss);
+	strftime(buffer, sizeof buffer, "__TIME__=%X", tm_now);
 	child_argv[child_argc++] = strdup(buffer);
 
 #ifdef DEBUG
 	printf("INT  >>>\t%d\t%s\n", child_argc - 1, child_argv[child_argc - 1]);
 #endif
 
+	/*
+		Now add the fixed defines from our standard configuration file.
+	 */
+
 #ifdef DEBUG
-	printf("INT  >>>\t%d\t%s\n", child_argc - 1, child_argv[child_argc - 1]);
 	printf("\nOpening file %s with %d byte buffer after %d generated arguments\n\n",
-		   filename,
+		   environment_filename,
 		   sizeof buffer,
 		   child_argc - 1);
 #endif
 
-	
-	stream = fopen(filename, "r");
+	stream = fopen(environment_filename, "r");
 	if (NULL == stream) {
-		perror(filename);
-		printf("%s: %s\n", program_name, strerror(filename));
+		perror(environment_filename);
+		printf("%s: %s\n", program_name, strerror(environment_filename));
 		exit(errno);
 	}
 
@@ -157,15 +161,15 @@ int main(argc, argv)
 	}
 
 #ifdef DEBUG
-	printf("\nClosing file %s after %d arguments processed\n\n", filename, child_argc - 1);
+	printf("\nClosing file %s after %d arguments processed\n\n", environment_filename, child_argc - 1);
 #endif
 
 	/* Add command line arguments */
-	while(arg_used < argc) {
-		child_argv[child_argc++] = argv[arg_used++];
+	for (arg_used = 1; arg_used < argc; child_argc++, arg_used++) {
+		child_argv[child_argc] = argv[arg_used];
 
 #ifdef DEBUG
-	printf("CLI  >>>\t%d\t%s\n", child_argc - 1, child_argv[child_argc - 1]);
+		printf("CLI  >>>\t%d\t%s\n", child_argc - 1, child_argv[child_argc - 1]);
 #endif
 
 	}
@@ -178,10 +182,10 @@ int main(argc, argv)
 	
 	fclose(stream);
 
-	printf("%s: Generated %d arguments:\n\n", program_name, child_argc - 2);
+	printf("%s: Generated %d arguments:\n", program_name, child_argc - 2);
 
 	for (child_argc = 0; child_argv[child_argc] != NULL; child_argc++) {
-		printf("%s ", child_argv[child_argc]);
+		printf("\n\t%s", child_argv[child_argc]);
 	}
 
 	putc('\n\n\n', stdout);
