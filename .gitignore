@@ -58,3 +58,6 @@ backup/*
 tar/*
 *.bak
 /*/*.bak
+
+top/top.local.h 
+vim-3.7/src/cmdtab.h
