@@ -13,4 +13,6 @@ char *strdup();
 
 char *strrchr();
 
+int strftime();
+
 #endif /*  _KEWSTR_H_ */
