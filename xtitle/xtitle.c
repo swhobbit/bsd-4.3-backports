@@ -51,7 +51,7 @@ main(argc, argv)
 
     if (home != NULL) {
 
-      if (i > 1) {                  /* A space betweem each string */
+      if (i > 1) {                  /* A space between each string */
         putchar(' ');
       }
 
