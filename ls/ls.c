@@ -1,4 +1,9 @@
 /*
+	vi:	ts=8 sw=8
+ */
+
+
+/*
  * Copyright (c) 1980 Regents of the University of California.
  * All rights reserved.  The Berkeley software License Agreement
  * specifies the terms and conditions for redistribution.
@@ -24,9 +29,15 @@ static char sccsid[] = "@(#)ls.c	5.6 (Berkeley) 5/12/86";
 #include <sys/stat.h>
 #include <sys/dir.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <sgtty.h>
+#include <time.h>
 
 #define	kbytes(size)	(((size) + 1023) / 1024)
+
+#define MEGABYTE  (1024*1024) /* Report filesystem in MB */
+#define KILOBYTE  1024     /* Report filesystem in KB */
+
 
 struct afile {
 	char	ftype;		/* file type, e.g. 'd', 'c', 'f' */
@@ -51,6 +62,12 @@ struct subdirs {
 
 int	aflg, dflg, gflg, lflg, sflg, tflg, uflg, iflg, fflg, cflg, rflg = 1;
 int	qflg, Aflg, Cflg, Fflg, Lflg, Rflg;
+int	mflg; /* print size in MB */
+int	kflg; /* print size in KB */
+int	hflg; /* print size in friendliest human format */
+int	Sflg; /* Sort by size */
+
+char	*time_style;	/* +format for strftime */
 
 int	usetabs;
 
@@ -79,6 +96,8 @@ main(argc, argv)
 	struct afile *fp0, *fplast;
 	register struct afile *fp;
 	struct sgttyb sgbuf;
+
+	time_style = getenv("TIME_STYLE");	/* +format for strftime */
 
 	argc--, argv++;
 	if (getuid() == 0)
@@ -134,10 +153,20 @@ main(argc, argv)
 		        Fflg++; break;
 		case 'R':
 		        Rflg++; break;
+		case 'k':
+			kflg++; hflg = 0; mflg = 0; break;
+
+		case 'h':
+			hflg++; kflg = 0; mflg = 0; break;
+
+		case 'm':
+			mflg++; kflg = 0; hflg = 0; break;
+		case 'S':
+			Sflg++; break;
 		}
 		argc--, argv++;
 	}
-	if (fflg) { 
+	if (fflg) {
 		aflg++; lflg = 0; sflg = 0; tflg = 0;
 	}
 	if (lflg)
@@ -417,6 +446,7 @@ fcmp(f1, f2)
 				return (-1);
 		}
 	}
+
 	if (tflg) {
 		if (f2->fmtime == f1->fmtime)
 			return (0);
@@ -424,6 +454,10 @@ fcmp(f1, f2)
 			return (rflg);
 		return (-rflg);
 	}
+
+	if (Sflg)
+		return (rflg * (f1->fsize - f2->fsize));
+
 	return (rflg * strcmp(f1->fname, f2->fname));
 }
 
@@ -530,6 +564,8 @@ fmtlstuff(p)
 	static char lstuffbuf[256];
 	char gname[32], uname[32], fsize[32], ftime[32];
 	register char *lp = lstuffbuf;
+	int hkflg = 0;
+	int hmflg = 0;
 
 	/* type mode uname gname fsize ftime */
 /* get uname */
@@ -548,16 +584,44 @@ fmtlstuff(p)
 		(void) sprintf(gname, "%-9d", p->fgid);
 	}
 /* get fsize */
+	if (hflg) {
+		/* These have no effect if device is not simple file below */
+		if (p->fsize > (MEGABYTE * 3 / 2))
+			hmflg = 1;
+		else if (p->fsize > (KILOBYTE * 3 / 2))
+			hkflg = 1;
+	}
+
 	if (p->ftype == 'b' || p->ftype == 'c')
 		(void) sprintf(fsize, "%3d,%4d",
 		    major(p->fsize), minor(p->fsize));
 	else if (p->ftype == 's')
 		(void) sprintf(fsize, "%8ld", 0);
+	else if (mflg || hmflg) {
+		(void) sprintf(fsize, "%7ldM", p->fsize / MEGABYTE);
+		hmflg = 0;
+	}
+	else if (kflg || hkflg) {
+		(void) sprintf(fsize, "%7ldK", p->fsize / KILOBYTE);
+		hkflg = 0;
+	}
 	else
 		(void) sprintf(fsize, "%8ld", p->fsize);
 /* get ftime */
 	{ char *cp = ctime(&p->fmtime);
-	  if ((p->fmtime < sixmonthsago) || (p->fmtime > now))
+	  if (time_style != NULL) {
+	  	char *buffer[32];
+		struct tm *tm_ftime = localtime(&p->fmtime);
+
+		if (0 == strftime(buffer, sizeof buffer, time_style + 1, tm_ftime))
+		{
+			/* Call failed, use extended time as fall back format */
+			(void) sprintf(ftime, " %-7.7s %-4.4s ", cp+4, cp+20);
+		} else {
+			
+			(void) sprintf(ftime, " %-7s ", buffer);
+		}	
+	  } else if ((p->fmtime < sixmonthsago) || (p->fmtime > now))
 		(void) sprintf(ftime, " %-7.7s %-4.4s ", cp+4, cp+20);
 	  else
 		(void) sprintf(ftime, " %-12.12s ", cp+4);
