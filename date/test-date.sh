@@ -11,7 +11,7 @@ set -e
 echo ''
 
 ./date $1	"+%c	%%c	Thu Jan 28 12:32:01 2014 locale's (hardcoded to US) date and time"
-./date $1	"+%^c	%%^c	Thu Jan 28 12:32:01 2014 locale's (hardcoded to US) date and time, upper caser"
+./date $1	"+%^c	%%^c	Thu Jan 28 12:32:01 2014 locale's (hardcoded to US) date and time, upper case"
 ./date $1	"+%#c	%%#c	Thu Jan 28 12:32:01 2014 locale's (hardcoded to US) date and time, swapped case"
 ./date $1	"+%+	%%+	Thu Jan 28 12:32:01 2014 POSIX (hardcoded to US) date and time"
 ./date $1	"+%D	%%D	23/05/12 formats the date as YY/MM/DD"
