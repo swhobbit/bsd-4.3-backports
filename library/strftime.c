@@ -1,4 +1,5 @@
-/* vim: set tabstop=3 shiftwidth=3 noexpandtab:
+/* 
+	vi: tabstop=4 shiftwidth=4 noexpandtab
  */
 
 /*------------------------------------------------------------------- */
@@ -6,6 +7,10 @@
 /*                                                                    */
 /*        BSD 4.3 compatible version of the function to return        */
 /*         formatted time string based on provided template.          */
+/*          Mostly based on documentation at:                         */
+/*              https://www.fabriziomusacchio.com/                    */
+/*                      blog/2021-08-15-strftime_Cheat_Sheet/         */
+/*                                                                    */
 /*                                                                    */
 /*                Date: 11 Nov 2026                                   */
 /*              Author: ahd@kew.com (Drew Derbyshire)                 */
@@ -78,7 +83,7 @@ strftime(result, result_size, format, input_tm)
 	memset(result, '\0', result_size);
 	memcpy(&user_tm, input_tm, (size_t) sizeof user_tm);	/* Prevent clobbering */
 
-	/* Sanity check that the brokn down date is valid */
+	/* Sanity check that the broken down date is valid */
 	if (user_tm.tm_sec > 60 ||
 		 user_tm.tm_min > 59	||
 		 user_tm.tm_hour > 23 ||
@@ -86,7 +91,9 @@ strftime(result, result_size, format, input_tm)
 		 user_tm.tm_mon > 11	||
 		 user_tm.tm_wday > 6 ||
 		 user_tm.tm_yday > 365) {
-	 	fprintf(stderr, "One or more caller date fields too high to be valid!\n");
+	 	fprintf(stderr, "%s:(%d): One or more date fields too high to be valid!\n",
+							__FILE__,
+							__LINE__);
 		abort();
 	 }
 
@@ -98,7 +105,9 @@ strftime(result, result_size, format, input_tm)
 		 user_tm.tm_mon < 0	||
 		 user_tm.tm_wday < 0 ||
 		 user_tm.tm_yday < 0) {
-	 	fprintf(stderr, "One or more caller date fields too low to be valid!\n");
+	 	fprintf(stderr, "%s:(%d): One or more date fields too low to be valid!\n",
+				__FILE__,
+				__LINE__);
 		abort();
 	 }
 
@@ -171,9 +180,9 @@ strftime(result, result_size, format, input_tm)
 
 				default:
 					/*
-						No padding character. Treat as zero pad but don't
+						No padding character. Treat as zero pad but we not
 						advance the column -- the current column is already
-						the action character. 	
+						the action character, handled below.
 					*/
 					number_fmt = "%02d";
 					break;
@@ -193,7 +202,7 @@ strftime(result, result_size, format, input_tm)
 				 */
 
 				case 'c':
-					/* ddd mmm dd hh:mm:ss zzz xm YYYY (BSD style) */
+					/* ddd mmm dd hh:mm:ss zzz YYYY (BSD style) */
 					strftime(buffer,
 								(size_t) sizeof buffer,
 						/* 	"%a %b %e %H:%M:%S %Y",  			*/	/* POSIX		*/
@@ -203,7 +212,7 @@ strftime(result, result_size, format, input_tm)
 					break;
 
 				case '+':
-					/* ddd mmm dd hh:mm:ss zzz xm YYYY (linux style) */
+					/* ddd mmm dd hh:mm:ss zzz YYYY (linux style) */
 					strftime(buffer,
 								(size_t) sizeof buffer,
 							 	"%a %b %e %H:%M:%S %Y",  				/* POSIX		*/
@@ -255,7 +264,7 @@ strftime(result, result_size, format, input_tm)
 								&user_tm);
 					break;
 
-			   /* INDIVIDUAL DATE AND TIME PLACEHOLDERS */
+			   /* INDIVIDUAL DATE AND TIME FORMATS */
 
 				case '%':
 					/* Literal percent sign */
@@ -284,12 +293,12 @@ strftime(result, result_size, format, input_tm)
 
 				case 'd':
 					/* Day of the month w/leading zero */
-					sprintf(buffer, number_fmt, user_tm.tm_mday + 1);
+					sprintf(buffer, number_fmt, user_tm.tm_mday);
 					break;
 
 				case 'e':
 					/* Day of the month NO leading zero */
-					sprintf(buffer, "%d", user_tm.tm_mday + 1);
+					sprintf(buffer, "%d", user_tm.tm_mday);
 					break;
 
 				case 'B':
@@ -365,6 +374,20 @@ strftime(result, result_size, format, input_tm)
 							"Current Microseconds",
 							tv.tv_sec,
 							tv.tv_usec,
+							" are not from same source as user specified time",
+							asctime(&user_tm));
+					}
+					break;
+					
+				case '3':
+					/* Millisecond  */
+					sprintf(buffer, "%03ld", tv.tv_usec / 1000);
+					if (is_unique_time) {
+						fprintf(stderr,
+							"%s %ld.%03ld %s (%s)",
+							"Current milliseconds",
+							tv.tv_sec,
+							tv.tv_usec / 1000,
 							" are not from same source as user specified time",
 							asctime(&user_tm));
 					}
