@@ -53,7 +53,7 @@ typedef long		ssize_t;
 #define	NULL		0	/* null pointer constant */
 #endif
 
-/* Two of men say they're Jesus, one of them must be wrong */
+/* Two men say they're Jesus, one of them must be wrong */
 
 #if 0 
 
