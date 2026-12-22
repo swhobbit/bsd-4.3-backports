@@ -31,7 +31,7 @@ main(argc, argv)
 
 	if (NULL == shell) {
 		/* This being for BSD 4.3, we assume user loves csh if not set */
-		shell = "/bin/sh";
+		shell = "/bin/csh";
 	}
 
 	switch(argc)
@@ -51,7 +51,7 @@ main(argc, argv)
 				-  The "-s" flag to fire up a shell or
 				-  Something else, like a one word command (or a bad option flag).
 			 */
-			if (!strcmp(argv[1], "-s")) {
+			if (!strcmp(argv[1], "-s") || !strcmp(argv[1], "--shell")) {
 				rc = execlp("sudo", "sudo", shell, NULL);
 				break;						/* Done processing, head for the exit */
 			}
