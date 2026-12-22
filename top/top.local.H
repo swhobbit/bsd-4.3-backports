@@ -15,7 +15,7 @@
  *  should always be specified as a floating point number.
  */
 #ifndef LoadMax
-#define LoadMax  5.0
+#define LoadMax  %LoadMax%
 #endif
 
 /*
@@ -27,7 +27,7 @@
  *  of lines in /etc/passwd.
  */
 #ifndef Table_size
-#define Table_size	163
+#define Table_size	%TableSize%
 #endif
 
 /*
@@ -39,15 +39,15 @@
  *  overridden on the command line, even with the value "infinity".
  */
 #ifndef Nominal_TOPN
-#define Nominal_TOPN	18
+#define Nominal_TOPN	%NominalTopn%
 #endif
 
 #ifndef Default_TOPN
-#define Default_TOPN	15
+#define Default_TOPN	%topn%
 #endif
 
 #ifndef Default_DELAY
-#define Default_DELAY	2
+#define Default_DELAY	%delay%
 #endif
 
 /*
@@ -62,7 +62,7 @@
  *  Configure script.  Then if its value is 0, we undef it.
  */
 
-#define RANDOM_PW	1
+#define RANDOM_PW	%random%
 #if RANDOM_PW == 0
 #undef RANDOM_PW
 #endif
