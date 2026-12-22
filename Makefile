@@ -5,17 +5,21 @@ SUBDIRS=library	\
 	host	\
 	id	\
 	less	\
-	rdate	\
+	ls	\
+	ntp	\
 	resize	\
 	sudo.v1.3	\
 	tcsh	\
 	top	\
 	vim-3.7	\
-	wrapsudo	\
 	xtitle
 
+ARCHIVE_ROOT=/export/tardis/ahd
+BACKUP_DIRECTORY=${ARCHIVE_ROOT}/backup
+TAR_DIRECTORY=${ARCHIVE_ROOT}/tar
+
 ROOT_FILES= LICENSE Makefile README.md 
-FULL_TAR=backup/43bsd_full_backport.tar
+FULL_TAR=${BACKUP_DIRECTORY}/43bsd_full_backport.tar
 Z_FULL_TAR=${FULL_TAR}.Z
 WRAPMAKE=$${PWD}/library/wrapmake $${PWD}/library/wrapmake.txt
 MAKE=${WRAPMAKE}
@@ -41,16 +45,16 @@ tar:  clean full_tar baby_tars FRC
 full_tar:	clean ${Z_FULL_TAR} FRC
 
 backup_tar: clean ${Z_FULL_TAR} FRC
-	[ -d backup ] || mkdir backup
-	- mv backup/`basename ${Z_FULL_TAR}`.8 backup/`basename ${Z_FULL_TAR}`.9
-	- mv backup/`basename ${Z_FULL_TAR}`.7 backup/`basename ${Z_FULL_TAR}`.8
-	- mv backup/`basename ${Z_FULL_TAR}`.6 backup/`basename ${Z_FULL_TAR}`.7
-	- mv backup/`basename ${Z_FULL_TAR}`.5 backup/`basename ${Z_FULL_TAR}`.6
-	- mv backup/`basename ${Z_FULL_TAR}`.4 backup/`basename ${Z_FULL_TAR}`.5
-	- mv backup/`basename ${Z_FULL_TAR}`.3 backup/`basename ${Z_FULL_TAR}`.4
-	- mv backup/`basename ${Z_FULL_TAR}`.2 backup/`basename ${Z_FULL_TAR}`.3
-	- mv backup/`basename ${Z_FULL_TAR}`.1 backup/`basename ${Z_FULL_TAR}`.2
-	- mv backup/`basename ${Z_FULL_TAR}`   backup/`basename ${Z_FULL_TAR}`.1
+	[ -d ${BACKUP_DIRECTORY} ] || mkdir ${BACKUP_DIRECTORY}
+	- mv ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.8 ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.9
+	- mv ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.7 ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.8
+	- mv ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.6 ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.7
+	- mv ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.5 ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.6
+	- mv ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.4 ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.5
+	- mv ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.3 ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.4
+	- mv ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.2 ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.3
+	- mv ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.1 ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.2
+	- mv ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`   ${BACKUP_DIRECTORY}/`basename ${Z_FULL_TAR}`.1
 
 ${Z_FULL_TAR}:	${FULL_TAR}
 	compress -f ${FULL_TAR}
@@ -58,13 +62,13 @@ ${Z_FULL_TAR}:	${FULL_TAR}
 fat_tar ${FULL_TAR}:	${SUBDIRS} ${ROOT_FILES} 
 	tar cf ${FULL_TAR}  $? 
 
-baby_tars: clean ${SUBDIRS} tar/43bsd_root.tar.Z
-	for i in ${SUBDIRS}; do tar cvf tar/43bsd_$${i}.tar $${i} ; done
+baby_tars: clean ${SUBDIRS} ${TAR_DIRECTORY}/43bsd_root.tar.Z
+	for i in ${SUBDIRS}; do tar cvf ${TAR_DIRECTORY}/43bsd_$${i}.tar $${i} ; done
 
-tar/43bsd_root.tar: ${ROOT_FILES}
+${TAR_DIRECTORY}/43bsd_root.tar: ${ROOT_FILES}
 	tar cf $@ ${ROOT_FILES}
 
-tar/43bsd_root.tar.Z: tar/43bsd_root.tar
+${TAR_DIRECTORY}/43bsd_root.tar.Z: ${TAR_DIRECTORY}/43bsd_root.tar
 	compress -f $?
 
 FRC:
